@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email signature</title>
+<style>
+  :root {
+    --ink: #1c1917;
+    --muted: #78716c;
+    --line: #e7e5e4;
+    --paper: #f6f4f1;
+    --card: #fff;
+    --focus: #1c1917;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.4 "Segoe UI", Aptos, Arial, sans-serif;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 28px;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  h1 { font-size: 18px; font-weight: 650; margin: 0; letter-spacing: -0.02em; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, select, input {
+    font: inherit;
+    color: inherit;
+  }
+  button {
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: #fff;
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+  }
+  button.secondary { background: #fff; color: var(--ink); }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  main {
+    display: grid;
+    grid-template-columns: minmax(280px, 420px) 1fr;
+    gap: 28px;
+    padding: 28px;
+    align-items: start;
+  }
+  form, .preview-wrap {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .preview-wrap { position: sticky; top: 16px; }
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 650;
+    margin: 12px 0 4px;
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  input[type="text"], input[type="url"], input[type="number"], select {
+    width: 100%;
+    border: 1px solid #d6d3d1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: #fff;
+  }
+  .color-line { display: flex; gap: 8px; align-items: center; }
+  input[type="color"] {
+    width: 42px;
+    height: 36px;
+    padding: 2px;
+    border: 1px solid #d6d3d1;
+    border-radius: 8px;
+    background: #fff;
+  }
+  .phone {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .phone button {
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 10px;
+  }
+  .add {
+    margin-top: 8px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .hint { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+  .preview-label {
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 12px;
+  }
+  #preview {
+    background: #fff;
+    overflow-x: auto;
+  }
+  #status { min-height: 1.2em; margin: 10px 0 0; font-size: 13px; color: #166534; }
+  @media (max-width: 860px) {
+    header { flex-direction: column; align-items: flex-start; }
+    main { grid-template-columns: 1fr; padding: 16px; }
+    .preview-wrap { position: static; }
+    .row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Email signature</h1>
+    <p>Edit the details, then copy the signature into your mail program.</p>
+  </div>
+  <div class="actions">
+    <button type="button" id="copy-rich">Copy signature</button>
+    <button type="button" class="secondary" id="copy-html">Copy HTML</button>
+    <button type="button" class="secondary" id="download">Download</button>
+  </div>
+</header>
+<main>
+  <form id="editor">
+    <label for="preset">Start from</label>
+    <select id="preset">
+      <option value="ed">Executive Director</option>
+      <option value="operations">Operations</option>
+      <option value="info">Information</option>
+      <option value="custom">Custom</option>
+    </select>
+
+    <div class="row">
+      <div>
+        <label for="name">Name</label>
+        <input id="name" type="text" autocomplete="name">
+      </div>
+      <div>
+        <label for="title">Title</label>
+        <input id="title" type="text" autocomplete="organization-title">
+      </div>
+    </div>
+    <label for="company">Organisation</label>
+    <input id="company" type="text" autocomplete="organization">
+
+    <label>Phone numbers</label>
+    <div id="phones"></div>
+    <button type="button" class="add" id="add-phone">Add phone</button>
+
+    <label for="email">Email</label>
+    <input id="email" type="text" autocomplete="email">
+    <label for="website">Website</label>
+    <input id="website" type="url" placeholder="https://">
+    <label for="address">Address</label>
+    <input id="address" type="text">
+
+    <label for="logo">Logo address</label>
+    <input id="logo" type="url" placeholder="https://…/logo.png">
+    <p class="hint">Use a public image address. Mail programs cannot show a file from your computer.</p>
+    <div class="row">
+      <div>
+        <label for="logo-width">Logo width</label>
+        <input id="logo-width" type="number" min="40" max="280" value="130">
+      </div>
+      <div>
+        <label for="color">Accent</label>
+        <div class="color-line">
+          <input id="color" type="color" value="#bd0505">
+          <input id="color-hex" type="text" value="#bd0505">
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <div class="preview-wrap">
+    <div class="preview-label">Preview</div>
+    <div id="preview"></div>
+    <p id="status" role="status"></p>
+  </div>
+</main>
+<script>
+const ICONS = {
+  phone: "https://cdn2.hubspot.net/hubfs/53/tools/email-signature-generator/icons/phone-icon-dark-2x.png",
+  email: "https://cdn2.hubspot.net/hubfs/53/tools/email-signature-generator/icons/email-icon-dark-2x.png",
+  link: "https://cdn2.hubspot.net/hubfs/53/tools/email-signature-generator/icons/link-icon-dark-2x.png",
+  address: "https://cdn2.hubspot.net/hubfs/53/tools/email-signature-generator/icons/address-icon-dark-2x.png"
+};
+
+const PRESETS = {
+  ed: {
+    name: "Patricia Siwila",
+    title: "Executive Director",
+    company: "Dynamic Concepts Limited",
+    phones: ["+260-955-775-018"],
+    email: "ed@dclzambia.com",
+    website: "https://www.dclzambia.com",
+    address: "Plot 11289 Makole Street (extn), P.O.Box: 50576, Chudleigh, Lusaka Zambia.",
+    logo: "https://chudleighhouseschool.com/assets/dcl/dcl-logo-black-text.png",
+    logoWidth: 130,
+    color: "#bd0505"
+  },
+  operations: {
+    name: "Chudleigh House School",
+    title: "Operations",
+    company: "",
+    phones: ["+260-978-879-488", "+260-953-074-465"],
+    email: "operations@chudleighhouseschool.com",
+    website: "https://chudleighhouseschool.com",
+    address: "Plot 11289, Mulombe Street, Chudleigh, Lusaka, Zambia. Private Bag Ch10.",
+    logo: "https://chudleighhouseschool.com/assets/dcl/chs-logo-clear.png",
+    logoWidth: 110,
+    color: "#0078b8"
+  },
+  info: {
+    name: "Chudleigh House School",
+    title: "Information",
+    company: "",
+    phones: ["+260-978-879-488", "+260-953-074-465"],
+    email: "info@chudleighhouseschool.com",
+    website: "https://chudleighhouseschool.com",
+    address: "Plot 11289, Mulombe Street, Chudleigh, Lusaka, Zambia. Private Bag Ch10.",
+    logo: "https://chudleighhouseschool.com/assets/dcl/chs-logo-clear.png",
+    logoWidth: 110,
+    color: "#0078b8"
+  }
+};
+
+const $ = (id) => document.getElementById(id);
+let applying = false;
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+}
+
+function rgb(hex) {
+  const n = hex.replace("#", "");
+  const v = n.length === 3 ? n.split("").map((c) => c + c).join("") : n;
+  const num = parseInt(v, 16);
+  return `rgb(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255})`;
+}
+
+function readPhones() {
+  return [...document.querySelectorAll(".phone input")].map((input) => input.value.trim()).filter(Boolean);
+}
+
+function readForm() {
+  const website = $("website").value.trim();
+  return {
+    name: $("name").value.trim(),
+    title: $("title").value.trim(),
+    company: $("company").value.trim(),
+    phones: readPhones(),
+    email: $("email").value.trim(),
+    website,
+    address: $("address").value.trim(),
+    logo: $("logo").value.trim(),
+    logoWidth: Math.min(280, Math.max(40, Number($("logo-width").value) || 130)),
+    color: $("color").value
+  };
+}
+
+function iconRow(alt, src, inner, color) {
+  return `<tr style="vertical-align: middle; height: 28px;"><td width="26" style="vertical-align: middle;"><table cellpadding="0" cellspacing="0" border="0" style="vertical-align: -webkit-baseline-middle; font-size: medium; font-family: Arial; width: 26px;"><tbody><tr><td style="vertical-align: bottom;"><span style="display: inline-block; background-color: ${color};"><img alt="${esc(alt)}" width="18" src="${esc(src)}" style="display: block; background-image: linear-gradient(${color}, ${color});"></span></td></tr></tbody></table></td><td style="padding: 0px; color: rgb(0, 0, 0);">${inner}</td></tr>`;
+}
+
+function signatureHtml(data) {
+  const color = rgb(data.color);
+  const lines = [];
+  if (data.name) {
+    lines.push(`<h2 style="margin: 0px; font-size: 18px; font-family: Arial; color: rgb(0, 0, 0); font-weight: 600; line-height: 28px;"><span>${esc(data.name)}</span></h2>`);
+  }
+  if (data.title) {
+    lines.push(`<p style="margin: 0px; color: rgb(0, 0, 0); font-size: 14px; line-height: 22px;"><span>${esc(data.title)}</span></p>`);
+  }
+  if (data.company) {
+    lines.push(`<div style="margin: 0px; font-weight: 500; color: rgb(0, 0, 0); font-size: 14px; line-height: 22px;"><span>${esc(data.company)}</span></div>`);
+  }
+  const rows = [];
+  for (const phone of data.phones) {
+    const href = "tel:" + phone.replace(/[^\d+]/g, "");
+    rows.push(iconRow("mobilePhone", ICONS.phone, `<a href="${esc(href)}" style="text-decoration: none; color: rgb(0, 0, 0); font-size: 14px;"><span>${esc(phone)}</span></a>`, color));
+  }
+  if (data.email) {
+    rows.push(iconRow("emailAddress", ICONS.email, `<a href="mailto:${esc(data.email)}" style="text-decoration: none; color: rgb(0, 0, 0); font-size: 14px;"><span>${esc(data.email)}</span></a>`, color));
+  }
+  if (data.website) {
+    const href = /^https?:\/\//i.test(data.website) ? data.website : "https://" + data.website;
+    rows.push(iconRow("website", ICONS.link, `<a href="${esc(href)}" style="text-decoration: none; color: rgb(0, 0, 0); font-size: 14px;"><span>${esc(data.website)}</span></a>`, color));
+  }
+  if (data.address) {
+    rows.push(iconRow("address", ICONS.address, `<span style="font-size: 14px; color: rgb(0, 0, 0);"><span>${esc(data.address)}</span></span>`, color));
+  }
+  const divider = rows.length || data.logo
+    ? `<table cellpadding="0" cellspacing="0" border="0" style="vertical-align: -webkit-baseline-middle; font-size: medium; font-family: Arial; width: 100%;"><tbody><tr><td height="24" aria-label="Horizontal Spacer"></td></tr><tr><td width="auto" aria-label="Divider" style="width: 100%; height: 1px; border-bottom: 1px solid ${color}; border-left-width: medium; border-left-style: none; border-left-color: currentcolor; display: block;"></td></tr><tr><td height="24" aria-label="Horizontal Spacer"></td></tr></tbody></table>`
+    : "";
+  const details = rows.length
+    ? `<table cellpadding="0" cellspacing="0" border="0" style="vertical-align: -webkit-baseline-middle; font-size: medium; font-family: Arial; line-height: 1;"><tbody>${rows.join("")}</tbody></table>`
+    : "";
+  const logo = data.logo
+    ? `<td width="45" aria-label="Vertical Spacer"><div style="width: 45px;"></div></td><td style="vertical-align: top;"><img role="presentation" alt="${esc(data.company || data.name || "Logo")}" width="${data.logoWidth}" src="${esc(data.logo)}" style="max-width: ${data.logoWidth}px; display: block;"></td>`
+    : "";
+  return `<table cellpadding="0" cellspacing="0" border="0" style="vertical-align: -webkit-baseline-middle; font-size: medium; font-family: Arial;"><tbody><tr><td style="vertical-align: top;">${lines.join("")}${divider}${details}</td>${logo}</tr></tbody></table>`;
+}
+
+function renderPhones(numbers) {
+  const list = numbers.length ? numbers : [""];
+  $("phones").innerHTML = list.map((number) => `
+    <div class="phone">
+      <input type="text" value="${esc(number)}" aria-label="Phone number">
+      <button type="button" class="remove-phone" aria-label="Remove phone">Remove</button>
+    </div>`).join("");
+}
+
+function fill(data) {
+  applying = true;
+  $("name").value = data.name || "";
+  $("title").value = data.title || "";
+  $("company").value = data.company || "";
+  $("email").value = data.email || "";
+  $("website").value = data.website || "";
+  $("address").value = data.address || "";
+  $("logo").value = data.logo || "";
+  $("logo-width").value = data.logoWidth || 130;
+  $("color").value = data.color || "#bd0505";
+  $("color-hex").value = $("color").value;
+  renderPhones(data.phones || []);
+  applying = false;
+  draw();
+}
+
+function draw() {
+  const data = readForm();
+  $("preview").innerHTML = signatureHtml(data);
+  localStorage.setItem("signature-generator", JSON.stringify(data));
+}
+
+function markCustom() {
+  if (!applying && $("preset").value !== "custom") $("preset").value = "custom";
+  draw();
+}
+
+function setStatus(message) {
+  $("status").textContent = message;
+}
+
+async function copyRich() {
+  const html = signatureHtml(readForm());
+  const text = $("preview").innerText;
+  if (navigator.clipboard && window.ClipboardItem) {
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([text], { type: "text/plain" })
+      })
+    ]);
+    setStatus("Copied. Paste it into Gmail or Outlook.");
+    return;
+  }
+  await navigator.clipboard.writeText(html);
+  setStatus("Copied the HTML. Paste it into the signature editor.");
+}
+
+async function copyHtml() {
+  await navigator.clipboard.writeText(signatureHtml(readForm()));
+  setStatus("Copied the HTML source.");
+}
+
+function download() {
+  const data = readForm();
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>${esc(data.name || "Email signature")}</title></head>
+<body style="margin:32px;background:#fff">
+${signatureHtml(data)}
+</body>
+</html>`;
+  const slug = (data.email || data.name || "signature").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  a.download = slug + "-signature.html";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  setStatus("Downloaded " + a.download);
+}
+
+$("preset").addEventListener("change", () => {
+  const preset = PRESETS[$("preset").value];
+  if (preset) fill(preset);
+});
+$("editor").addEventListener("input", (event) => {
+  if (event.target.id === "preset") return;
+  if (event.target.id === "color") $("color-hex").value = $("color").value;
+  if (event.target.id === "color-hex" && /^#([0-9a-f]{6})$/i.test(event.target.value)) {
+    $("color").value = event.target.value;
+  }
+  markCustom();
+});
+$("phones").addEventListener("click", (event) => {
+  if (!event.target.classList.contains("remove-phone")) return;
+  const rows = document.querySelectorAll(".phone");
+  if (rows.length === 1) {
+    rows[0].querySelector("input").value = "";
+  } else {
+    event.target.closest(".phone").remove();
+  }
+  markCustom();
+});
+$("add-phone").addEventListener("click", () => {
+  $("phones").insertAdjacentHTML("beforeend", `
+    <div class="phone">
+      <input type="text" aria-label="Phone number">
+      <button type="button" class="remove-phone" aria-label="Remove phone">Remove</button>
+    </div>`);
+  $("phones").lastElementChild.querySelector("input").focus();
+});
+$("copy-rich").addEventListener("click", () => copyRich().catch(() => setStatus("Could not copy. Use Copy HTML instead.")));
+$("copy-html").addEventListener("click", () => copyHtml().catch(() => setStatus("Could not copy from this browser.")));
+$("download").addEventListener("click", download);
+
+const saved = localStorage.getItem("signature-generator");
+if (saved) {
+  try {
+    const data = JSON.parse(saved);
+    $("preset").value = "custom";
+    fill(data);
+  } catch {
+    fill(PRESETS.ed);
+  }
+} else {
+  fill(PRESETS.ed);
+}
+</script>
+</body>
+</html>
